@@ -1,5 +1,18 @@
 # Changelog
 
+## [1.1.0](https://github.com/miyankooo/ChatScan/compare/v1.0.0...v1.1.0) (2026-11-29)
+
+
+### Features
+
+* A spinner next to Scanning shows the scan at work ([98190ae](https://github.com/miyankooo/ChatScan/commit/98190aece9add266f9ebae302d7a6b9a41148fe1))
+* The match counter is gone from the window and the minimap tooltip ([98190ae](https://github.com/miyankooo/ChatScan/commit/98190aece9add266f9ebae302d7a6b9a41148fe1))
+
+
+### Bug Fixes
+
+* A rule you type or edit applies as soon as you click away, so a running scan never needs a restart ([98190ae](https://github.com/miyankooo/ChatScan/commit/98190aece9add266f9ebae302d7a6b9a41148fe1))
+
 ## 1.0.0 (2026-11-19)
 
 
