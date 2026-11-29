@@ -502,6 +502,7 @@ end
 -- twice, and adding one starts the scan. A refused rule keeps its text so it can be fixed.
 local function commitRow(row)
     local typed = ns.trim(row.editBox:GetText())
+    local hadFocus = row.editBox:HasFocus()
 
     -- Enter on an empty row hands the keyboard back, and on a cleared rule removes it.
     if typed == "" then
@@ -528,8 +529,9 @@ local function commitRow(row)
     panel:RefreshKeywords()
     ns.RetireKeywordTip()
 
-    -- The caret moves on to the fresh trailing row, so rules can be typed one after another.
-    if isNew then KeywordRows.active[#KeywordRows.active].editBox:SetFocus() end
+    -- Enter moves the caret on to the fresh trailing row, so rules can be typed one after another.
+    -- A rule applied by a click elsewhere leaves the keyboard where the click put it.
+    if isNew and hadFocus then KeywordRows.active[#KeywordRows.active].editBox:SetFocus() end
     if not Scanner.scanning then Scanner.Start() end
 end
 
@@ -583,6 +585,13 @@ local function createKeywordRow(parent)
         row:UpdateState()
     end)
     editBox:SetScript("OnEnterPressed", function() commitRow(row) end)
+
+    -- A changed rule also applies when its box lets go of the keyboard, so a running scan always
+    -- reads what the rows show and an edit never waits for Enter. Escape puts the saved rule back
+    -- first, so it changes nothing. Hooked, so the template's own highlight reset stays.
+    editBox:HookScript("OnEditFocusLost", function(self)
+        if ns.trim(self:GetText()) ~= (row.saved or "") then commitRow(row) end
+    end)
     addBtn:SetScript("OnClick", function() commitRow(row) end)
     removeBtn:SetScript("OnClick", function() deleteRow(row) end)
 
@@ -672,17 +681,32 @@ end
 
 -- The live status sits in an inset that fills the button bar left of the start button, so the state
 -- reads next to the control that changes it. The inset takes the bar's own corner offset and the
--- button's height.
+-- button's height. A scan reports no progress, so while it runs Blizzard's loading spinner
+-- (SpinnerTemplate, Blizzard_SharedXML/Spinner.xml) leads the status at the inline icon size, which
+-- fits the 22 px bar button (MagicButtonTemplate, Mainline/SharedUIPanelTemplates.xml:750). The
+-- spinner animates only while shown. Returns the setter for the status line.
 local function createStatus(frame, startBtn)
     local box = CreateInset(frame)
     box:SetPoint("BOTTOMLEFT", frame, "BOTTOMLEFT", PANEL_INSET_LEFT_OFFSET, PANEL_INSET_BOTTOM_OFFSET)
     box:SetPoint("TOPRIGHT", startBtn, "TOPLEFT", -GAP, 0)
 
+    local spinner = CreateFrame("Frame", nil, box, "SpinnerTemplate")
+    spinner:SetSize(16, 16)
+    spinner:SetPoint("LEFT", GAP, 0)
+
     local status = CreateText(box, GameFontHighlight)
-    status:SetPoint("LEFT", GAP, 0)
     status:SetPoint("RIGHT", -GAP, 0)
     status:SetWordWrap(false)
-    return status
+
+    return function(text, spinning)
+        spinner:SetShown(spinning)
+        if spinning then
+            status:SetPoint("LEFT", spinner, "RIGHT", 4, 0)
+        else
+            status:SetPoint("LEFT", GAP, 0)
+        end
+        status:SetText(text)
+    end
 end
 
 -- On first use a fresh character has nothing ticked, so the channels joined right now are ticked.
@@ -745,30 +769,28 @@ local function buildPanel()
         GameTooltip_AddNormalLine(tooltip, Scanner.scanning and "Stops forwarding matches until you start again."
             or "Scans the ticked channels and chat types for your rules. The scan resumes after login.")
     end)
-    local status = createStatus(frame, startBtn)
+    local setStatus = createStatus(frame, startBtn)
 
-    -- The button label and the status line show whether a scan runs.
+    -- The button label and the status line show whether a scan runs. Only a scan that can match
+    -- spins.
     function frame:RefreshStatus()
-        local count = ns.countLabel(Scanner.matchCount, "match", "matches")
         if Scanner.scanning then
             startBtn:SetText("Stop")
             -- A running scan can be unable to match while the client withholds chat text, or once
             -- every keyword or source is gone.
             if Scanner.chatLocked then
-                status:SetText(WARNING_FONT_COLOR:WrapTextInColorCode("Chat locked") .. ", matching paused")
+                setStatus(WARNING_FONT_COLOR:WrapTextInColorCode("Chat locked") .. ", matching paused")
             elseif not Scanner.CanMatch() then
-                status:SetText(WARNING_FONT_COLOR:WrapTextInColorCode("Nothing to match") .. ", add a keyword and tick a channel or chat type")
+                setStatus(WARNING_FONT_COLOR:WrapTextInColorCode("Nothing to match") .. ", add a keyword and tick a channel or chat type")
             else
-                status:SetText(GREEN_FONT_COLOR:WrapTextInColorCode("Scanning") .. ", " .. count)
+                setStatus(GREEN_FONT_COLOR:WrapTextInColorCode("Scanning"), true)
             end
         else
             startBtn:SetText(START)
-            if Scanner.matchCount > 0 then
-                status:SetText(GRAY_FONT_COLOR:WrapTextInColorCode("Stopped") .. ", " .. count .. " this session")
-            elseif #Store.Get().keywords == 0 then
-                status:SetText(GRAY_FONT_COLOR:WrapTextInColorCode("Not scanning") .. ", add a keyword to start")
+            if #Store.Get().keywords == 0 then
+                setStatus(GRAY_FONT_COLOR:WrapTextInColorCode("Not scanning") .. ", add a keyword to start")
             else
-                status:SetText(GRAY_FONT_COLOR:WrapTextInColorCode("Not scanning"))
+                setStatus(GRAY_FONT_COLOR:WrapTextInColorCode("Not scanning"))
             end
         end
     end

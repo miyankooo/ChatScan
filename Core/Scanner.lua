@@ -2,7 +2,6 @@ local _, ns = ...
 
 local Scanner = {
     scanning = false,
-    matchCount = 0,
     -- True while the client withholds chat text from addons, see the OnEvent handler.
     chatLocked = false,
 }
@@ -123,9 +122,6 @@ end
 -- Only the timestamp in front is ChatScan's own; the rest of the line is Blizzard's.
 local function forward(line, r, g, b, id)
     deliver(timestamp() .. line, r, g, b, id)
-
-    Scanner.matchCount = Scanner.matchCount + 1
-    fireChanged()
 
     local store = ns.Store.Get()
     local now = GetTime()
@@ -282,7 +278,6 @@ local function begin(isResume)
     eventFrame:RegisterEvent("ADDON_RESTRICTION_STATE_CHANGED")
     Scanner.scanning = true
     Scanner.RefreshEvents()
-    Scanner.matchCount = 0
     store.scanEnabled = true
 
     -- Surfaced at start, so a scan that cannot match never looks healthy.

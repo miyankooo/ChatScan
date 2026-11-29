@@ -45,8 +45,6 @@ local function fillTooltip(tooltip)
     GameTooltip_AddColoredDoubleLine(tooltip, "Status", statusText(), HIGHLIGHT_FONT_COLOR, HIGHLIGHT_FONT_COLOR)
     GameTooltip_AddColoredDoubleLine(tooltip, "Rules", tostring(#ns.Store.Get().keywords),
         HIGHLIGHT_FONT_COLOR, HIGHLIGHT_FONT_COLOR)
-    GameTooltip_AddColoredDoubleLine(tooltip, "Matches", tostring(ns.Scanner.matchCount),
-        HIGHLIGHT_FONT_COLOR, HIGHLIGHT_FONT_COLOR)
     GameTooltip_AddBlankLineToTooltip(tooltip)
     GameTooltip_AddInstructionLine(tooltip, "Click to toggle the window.")
     GameTooltip_AddInstructionLine(tooltip,
