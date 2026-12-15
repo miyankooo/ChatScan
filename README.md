@@ -4,15 +4,15 @@
 
 Never miss the trade or group you want: Chat Scan watches chat for your keywords and forwards every match to your chat tabs.
 
-- **Set** keywords, such as `wts, thunderfury` or `lf, tank`
-- **Pick** the channels to watch
-- **Get** every match in the chat tabs you choose, with an optional sound
+- Set keywords, such as `wts, thunderfury` or `lf, tank`
+- Pick the channels to watch
+- Get every match in the chat tabs you choose, with an optional sound
 
 ## Why use it
 
-- **Stop reading every channel.** Only the lines you care about reach you.
-- **Smart matching.** `lf` finds LFG but not "self", and a linked item matches by its name.
-- **Looks native.** Forwarded lines look like the game's own, with clickable names and the time.
+- Stop reading every channel. Only the lines you care about reach you.
+- Smart matching. `lf` finds LFG but not "self", and a linked item matches by its name.
+- Looks native. Forwarded lines look like the game's own, with clickable names and the time.
 
 ## Features
 
