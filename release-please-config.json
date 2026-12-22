@@ -1,6 +1,5 @@
 {
   "release-type": "simple",
-  "bootstrap-sha": "8a40ad8d4929d50b182937169f81288f7ae56daf",
   "packages": {
     ".": {}
   }
