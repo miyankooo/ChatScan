@@ -1,5 +1,3 @@
-<img src="https://raw.githubusercontent.com/miyankooo/ChatScan/main/.github/icon.png" width="64" height="64" alt="">
-
 # Chat Scan
 
 Never miss the trade or group you want: Chat Scan watches chat for your keywords and forwards every match to your chat tabs.
