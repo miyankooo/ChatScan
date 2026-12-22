@@ -439,7 +439,7 @@ local function createSection(column, title, helperText, indent)
     return section
 end
 
--- One scroll area per column, placed like QuestieGuide's list. ScrollFrameTemplate brings
+-- One scroll area per column, placed like QuestieLog's list. ScrollFrameTemplate brings
 -- MinimalScrollBar and its wheel handler; the ticks, boxes and buttons inside never take the wheel,
 -- so it scrolls over the content too. The bar hides while everything fits.
 local function createColumnScroll(column)
@@ -862,7 +862,7 @@ local function buildPanel()
         FrameUtil.RegisterFrameForEvents(self, LIST_EVENTS)
 
         -- The helper lines wrap to widths the scroll child's sections only have after their first
-        -- layout, so the columns are measured once more a frame later, as QuestieGuide does.
+        -- layout, so the columns are measured once more a frame later, as QuestieLog does.
         RunNextFrame(function()
             if self:IsShown() then self:LayoutColumns() end
         end)
