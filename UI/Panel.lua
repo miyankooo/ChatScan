@@ -32,7 +32,7 @@ local PANEL_W = PANEL_INSET_LEFT_OFFSET + 2 * COLUMN_W + GAP - PANEL_INSET_RIGHT
 -- A fixed height: the right column fits up to three output tabs without scrolling, and longer lists
 -- scroll inside their column instead of growing the window. The window has no attic, because the
 -- status sits in the button bar.
-local PANEL_H = 548
+local PANEL_H = 568
 
 -- Each column's scroll area sits one padding in from its top, left and bottom and leaves the scroll
 -- bar's gutter free on the right, so the bar stays inside the inset.
@@ -146,23 +146,6 @@ local function CreateRemoveButton(parent)
     return button
 end
 
--- An inset's border on the stone without its marble tile, as the Auction House category list
--- (Blizzard_AuctionHouseCategoriesList.xml:60). For the status box in the button bar.
-local function CreateInset(parent)
-    local inset = CreateFrame("Frame", nil, parent, "InsetFrameTemplate")
-    inset.Bg:Hide()
-    return inset
-end
-
--- The gold Settings divider stood on end, to split the brown panel into columns. SetClampedTextureRotation turns it
--- a quarter and swaps its size (Blizzard_SharedXMLBase/TextureUtil.lua). The caller anchors its top and bottom.
-local function CreateVerticalDivider(parent)
-    local divider = parent:CreateTexture(nil, "ARTWORK")
-    divider:SetAtlas("Options_HorizontalDivider", true)
-    SetClampedTextureRotation(divider, 90)
-    return divider
-end
-
 -- A window section, the way Blizzard's Settings panel heads one: a gold heading, its divider a tight step under it
 -- (Blizzard_SettingsList.xml, AddonList.xml), the body a tight step under that. The caller sets the height to
 -- SECTION_BODY_TOP plus the body's height.
@@ -193,8 +176,19 @@ local function CreateScroll(parent, name)
     return scroll
 end
 
--- The collections panel's ornaments, which a tool window leaves out.
-local BACKGROUND_CORNERS = { "BGCornerTopLeft", "BGCornerTopRight", "BGCornerBottomLeft", "BGCornerBottomRight" }
+-- The Auction House's dark panel over an inset's marble, stretched as Blizzard stretches it behind its own lists.
+local function DarkenInset(inset)
+    inset.Bg:SetHorizTile(false)
+    inset.Bg:SetVertTile(false)
+    inset.Bg:SetAtlas("auctionhouse-background-index")
+end
+
+-- A second panel or a status box, the window's own inset again.
+local function CreateInset(parent)
+    local inset = CreateFrame("Frame", nil, parent, "InsetFrameTemplate")
+    DarkenInset(inset)
+    return inset
+end
 
 -- Restores a saved position, or centres the frame.
 local function RestorePosition(frame, position)
@@ -228,19 +222,11 @@ local function MakeMovable(frame, name, strata, position)
     tinsert(UISpecialFrames, name)
 end
 
--- A tool window on ButtonFrameTemplate: portrait, title, close button, inset, attic and button bar come from the
--- template. The wardrobe's brown panel (CollectionsBackgroundTemplate, Mainline/SharedCollectionTemplates.xml) takes
--- the inset's place without its corner ornaments; Inset stays the content parent and draws nothing.
+-- A tool window on ButtonFrameTemplate, which brings the portrait, title, close button, inset, attic and button bar.
 local function CreateWindow(name, title, icon, width, height, position)
     local frame = CreateFrame("Frame", name, UIParent, "ButtonFrameTemplate")
     frame:SetSize(width, height)
-    frame.Inset.Bg:Hide()
-    frame.Inset.NineSlice:Hide()
-    local background = CreateFrame("Frame", nil, frame, "CollectionsBackgroundTemplate")
-    background:ClearAllPoints()
-    background:SetAllPoints(frame.Inset)
-    for _, corner in ipairs(BACKGROUND_CORNERS) do background[corner]:Hide() end
-    frame.Background = background
+    DarkenInset(frame.Inset)
     frame:SetTitle(title)
     frame:SetPortraitToAsset(icon)
 
@@ -255,22 +241,14 @@ local function CreateWindow(name, title, icon, width, height, position)
     return frame
 end
 
--- A MagicButtonTemplate bar button, 128 wide: the first takes the bottom-right corner, later ones chain leftwards.
--- MagicButton_OnLoad runs after the anchor so Blizzard applies its corner and neighbour spacing.
-local function AddBarButton(window, label, onClick, width)
-    local button = CreateFrame("Button", nil, window, "MagicButtonTemplate")
-    button:SetWidth(width or 128)
-    window.barButtons = window.barButtons or {}
-    local previous = window.barButtons[#window.barButtons]
-    if previous then
-        button:SetPoint("RIGHT", previous, "LEFT")
-    else
-        button:SetPoint("BOTTOMRIGHT", window, "BOTTOMRIGHT")
-    end
-    MagicButton_OnLoad(button)
-    button:SetText(label)
-    button:SetScript("OnClick", onClick)
-    window.barButtons[#window.barButtons + 1] = button
+-- The button bar's height: its 4 px border, a gap, a 24 px button and a gap.
+local BAR_BORDER = 4
+local BAR_H = BAR_BORDER + GAP + 24 + GAP
+
+-- A button in the bar, 128 wide, x in from the named bottom corner.
+local function CreateBarButton(window, label, point, x)
+    local button = CreateButton(window, label, 128)
+    button:SetPoint(point, x, BAR_BORDER + GAP)
     return button
 end
 
@@ -634,24 +612,14 @@ local function populateKeywordRows(parent)
     end
 end
 
--- The template's Inset becomes the left column and a plain frame the right one, one gap apart on
--- Blizzard's own inset offsets. The window's brown panel spans both, and the gold divider stood on end
--- splits them in the middle of the gap, as high as the padded content.
+-- The template's Inset becomes the left panel and a second inset the right one, a gap apart as in the Auction House.
 local function createColumns(frame)
     local left = frame.Inset
-    left:SetPoint("BOTTOMRIGHT", frame, "BOTTOMLEFT", PANEL_INSET_LEFT_OFFSET + COLUMN_W, PANEL_INSET_BOTTOM_BUTTON_OFFSET)
+    left:SetPoint("BOTTOMRIGHT", frame, "BOTTOMLEFT", PANEL_INSET_LEFT_OFFSET + COLUMN_W, BAR_H)
 
-    local right = CreateFrame("Frame", nil, frame)
+    local right = CreateInset(frame)
     right:SetPoint("TOPLEFT", left, "TOPRIGHT", GAP, 0)
-    right:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", PANEL_INSET_RIGHT_OFFSET, PANEL_INSET_BOTTOM_BUTTON_OFFSET)
-
-    local background = frame.Background
-    background:ClearAllPoints()
-    background:SetPoint("TOPLEFT", left)
-    background:SetPoint("BOTTOMRIGHT", right)
-    local divider = CreateVerticalDivider(background)
-    divider:SetPoint("TOP", left, "TOPRIGHT", GAP / 2, -PADDING)
-    divider:SetPoint("BOTTOM", left, "BOTTOMRIGHT", GAP / 2, PADDING)
+    right:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", PANEL_INSET_RIGHT_OFFSET, BAR_H)
     return left, right
 end
 
@@ -679,15 +647,10 @@ local function createSoundDropdown(content)
     return dropdown
 end
 
--- The live status sits in an inset that fills the button bar left of the start button, so the state
--- reads next to the control that changes it. The inset takes the bar's own corner offset and the
--- button's height. A scan reports no progress, so while it runs Blizzard's loading spinner
--- (SpinnerTemplate, Blizzard_SharedXML/Spinner.xml) leads the status at the inline icon size, which
--- fits the 22 px bar button (MagicButtonTemplate, Mainline/SharedUIPanelTemplates.xml:750). The
--- spinner animates only while shown. Returns the setter for the status line.
+-- The live status sits in an inset in the button bar, left of the start button and as tall. While a scan runs, Blizzard's loading spinner leads it at the 16 px inline size.
 local function createStatus(frame, startBtn)
     local box = CreateInset(frame)
-    box:SetPoint("BOTTOMLEFT", frame, "BOTTOMLEFT", PANEL_INSET_LEFT_OFFSET, PANEL_INSET_BOTTOM_OFFSET)
+    box:SetPoint("BOTTOMLEFT", frame, "BOTTOMLEFT", PANEL_INSET_LEFT_OFFSET + PADDING, BAR_BORDER + GAP)
     box:SetPoint("TOPRIGHT", startBtn, "TOPLEFT", -GAP, 0)
 
     local spinner = CreateFrame("Frame", nil, box, "SpinnerTemplate")
@@ -762,8 +725,9 @@ local function buildPanel()
     -- The dropdown keeps the template's own height in a grid slot that also holds its art below.
     local soundH = Snap(DROPDOWN_HEIGHT + DROPDOWN_ART_BELOW)
 
-    -- The primary action takes the button bar's bottom-right corner, the status the rest of the bar.
-    local startBtn = AddBarButton(frame, START, Scanner.Toggle)
+    -- The primary action stands right in the button bar, the status takes the rest of it.
+    local startBtn = CreateBarButton(frame, START, "BOTTOMRIGHT", PANEL_INSET_RIGHT_OFFSET - PADDING)
+    startBtn:SetScript("OnClick", Scanner.Toggle)
     HookTooltip(startBtn, function(tooltip)
         GameTooltip_SetTitle(tooltip, Scanner.scanning and "Stop" or START)
         GameTooltip_AddNormalLine(tooltip, Scanner.scanning and "Stops forwarding matches until you start again."
