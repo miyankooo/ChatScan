@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.2.0](https://github.com/miyankooo/ChatScan/compare/v1.1.0...v1.2.0) (2027-01-01)
+
+
+### Features
+
+* the window has two dark panels like the Auction House and a roomier button bar ([fa6d273](https://github.com/miyankooo/ChatScan/commit/fa6d2735883a378b1a482db539c840d42223f367))
+
 ## [1.1.0](https://github.com/miyankooo/ChatScan/compare/v1.0.0...v1.1.0) (2026-11-29)
 
 
